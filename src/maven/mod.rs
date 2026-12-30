@@ -14,3 +14,4 @@ pub mod pom_writer;
 pub mod resolver;
 pub mod tool;
 pub mod updater;
+pub mod xml;

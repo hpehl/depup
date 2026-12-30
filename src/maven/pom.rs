@@ -4,7 +4,8 @@
 //! with arbitrary child element names as a `HashMap<String, String>`.
 //! Handles XML namespaces by stripping namespace prefixes from element names.
 
-use anyhow::{Context, Result};
+use crate::maven::xml::{resolve_entity, text_content};
+use anyhow::Result;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 use std::collections::HashMap;
@@ -103,10 +104,8 @@ pub fn parse_pom_str(xml: &str) -> Result<Project> {
         match reader.read_event() {
             Ok(Event::Start(e)) => state.handle_start(&e),
             Ok(Event::End(_)) => state.handle_end(),
-            Ok(Event::Text(e)) => {
-                let unescaped = e.unescape().context("Failed to unescape XML text")?;
-                state.text_buf.push_str(&unescaped);
-            }
+            Ok(Event::Text(e)) => state.text_buf.push_str(&text_content(&e)?),
+            Ok(Event::GeneralRef(e)) => state.text_buf.push_str(&resolve_entity(&e)?),
             Ok(Event::Eof) => break,
             Err(e) => anyhow::bail!("XML parse error: {e}"),
             _ => {}

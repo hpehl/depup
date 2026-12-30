@@ -1,5 +1,6 @@
 //! Inline version replacement in dependency and plugin blocks.
 
+use crate::maven::xml::{resolve_entity, text_content};
 use anyhow::Result;
 use quick_xml::Reader;
 use quick_xml::events::Event;
@@ -114,7 +115,12 @@ fn find_inline_replacements(
             }
             Ok(Event::Text(e)) => {
                 if in_child_element.is_some() {
-                    child_text.push_str(&e.unescape().unwrap_or_default());
+                    child_text.push_str(&text_content(&e).unwrap_or_default());
+                }
+            }
+            Ok(Event::GeneralRef(e)) => {
+                if in_child_element.is_some() {
+                    child_text.push_str(&resolve_entity(&e).unwrap_or_default());
                 }
             }
             Ok(Event::Eof) => break,

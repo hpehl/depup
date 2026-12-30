@@ -6,6 +6,7 @@
 //! plugin repositories for plugins. Filters snapshots by default and optionally
 //! filters pre-releases when `--stable` is set.
 
+use crate::maven::xml::{resolve_entity, text_content};
 use anyhow::Result;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
@@ -240,8 +241,13 @@ fn parse_metadata_versions(xml: &str) -> Result<Vec<String>> {
                 path_stack.pop();
             }
             Ok(Event::Text(e)) => {
-                if let Ok(unescaped) = e.unescape() {
-                    text_buf.push_str(&unescaped);
+                if let Ok(text) = text_content(&e) {
+                    text_buf.push_str(&text);
+                }
+            }
+            Ok(Event::GeneralRef(e)) => {
+                if let Ok(text) = resolve_entity(&e) {
+                    text_buf.push_str(&text);
                 }
             }
             Ok(Event::Eof) => break,
